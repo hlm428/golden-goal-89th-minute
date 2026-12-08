@@ -15,25 +15,37 @@ function dribbleScene(match) {
   startMatch(match);
   setPhase(match, PHASES.PLAYING);
   match.clock = 89 * 60 + 41;
-  // No. 10 has beaten one defender and is driving at the box.
+  // Close-up duel at the edge of the box: No. 10 drives right with a defender pressing.
   const ten = match.players.find((p) => p.team === 'home' && p.num === 10);
-  ten.x = PITCH.x + PITCH.w * 0.68;
-  ten.y = CENTER.y - 60;
+  ten.x = 972;
+  ten.y = CENTER.y - 12;
+  ten.face = 1;
+  ten.sprinting = true;
+  ten.stamina = 74;
   match.ball.owner = ten;
-  match.ball.x = ten.x + 20;
-  match.ball.y = ten.y + 6;
+  match.ball.x = ten.x + 28;
+  match.ball.y = ten.y + 8;
   match.ball.trail = [
-    { x: ten.x - 120, y: ten.y + 40 },
-    { x: ten.x - 80, y: ten.y + 10 },
-    { x: ten.x - 40, y: ten.y - 10 },
-    { x: ten.x - 10, y: ten.y - 2 },
+    { x: ten.x - 52, y: ten.y + 42 },
+    { x: ten.x - 24, y: ten.y + 34 },
+    { x: ten.x + 4, y: ten.y + 22 },
+    { x: match.ball.x - 6, y: match.ball.y + 3 },
   ];
-  const beaten = match.players.find((p) => p.team === 'away' && p.num === 2);
-  beaten.x = ten.x - 46;
-  beaten.y = ten.y + 42;
+  const pressing = match.players.find((p) => p.team === 'away' && p.num === 2);
+  pressing.x = 1034;
+  pressing.y = CENTER.y + 32;
+  pressing.face = -1;
+  const coverDef = match.players.find((p) => p.team === 'away' && p.num === 3);
+  if (coverDef) {
+    coverDef.x = 840;
+    coverDef.y = PITCH.y + PITCH.h - 40;
+  }
   const keeper = match.players.find((p) => p.team === 'away' && p.role === 'gk');
-  keeper.y = CENTER.y - 30;
-  match.hint = 'Space ahead — shoot!';
+  keeper.x = PITCH.x + PITCH.w - 16;
+  keeper.y = CENTER.y - 8;
+  match.hint = '';
+  // Render-only camera framing the close-up duel, penalty box line, and right goal.
+  match.camera = { x: 1057, y: CENTER.y - 1, zoom: 3.5 };
   return match;
 }
 

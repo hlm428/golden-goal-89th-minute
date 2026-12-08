@@ -243,10 +243,10 @@ export function createRenderer(random) {
     }
   }
 
-  function drawBall(ctx, ball) {
+  function drawBall(ctx, ball, highlight = false) {
     // Trail: speed lines behind a moving ball.
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = highlight ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = highlight ? 2.5 : 2;
     ctx.beginPath();
     for (let i = 0; i < ball.trail.length; i++) {
       const point = ball.trail[i];
@@ -258,7 +258,14 @@ export function createRenderer(random) {
     ctx.beginPath();
     ctx.ellipse(ball.x, ball.y + BALL_R * 0.9, BALL_R, BALL_R * 0.4, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#f8fafc';
+    if (highlight) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, BALL_R + 4.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
     ctx.fill();
@@ -272,50 +279,50 @@ export function createRenderer(random) {
   }
 
   function drawScoreboard(ctx, match) {
-    // A board big enough to read at 320px wide: team names, score, clock.
-    const bw = 560;
+    // A board big enough to read at 256px and 320px wide: team names, score, clock.
+    const bw = 580;
     const bx = (CANVAS_W - bw) / 2;
-    const by = 10;
-    const bh = 58;
-    ctx.fillStyle = 'rgba(2,6,23,0.88)';
+    const by = 8;
+    const bh = 64;
+    ctx.fillStyle = 'rgba(2,6,23,0.94)';
     roundRect(ctx, bx, by, bw, bh, 10);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(148,163,184,0.6)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(203,213,225,0.75)';
+    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.textBaseline = 'middle';
     // Home name + colour chip.
     ctx.fillStyle = HOME.color;
-    ctx.fillRect(bx + 14, by + 18, 16, 16);
+    ctx.fillRect(bx + 14, by + 20, 18, 18);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 21px system-ui, sans-serif';
+    ctx.font = '800 22px system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('Harbor Town', bx + 38, by + 27);
+    ctx.fillText('Harbor Town', bx + 40, by + 30);
     // Away name.
     ctx.fillStyle = AWAY.color;
-    ctx.fillRect(bx + bw - 158, by + 18, 16, 16);
+    ctx.fillRect(bx + bw - 166, by + 20, 18, 18);
     ctx.textAlign = 'left';
-    ctx.fillText('Royal Oaks', bx + bw - 136, by + 27);
-    // Score, huge in the middle.
-    ctx.font = 'bold 34px system-ui, sans-serif';
+    ctx.fillText('Royal Oaks', bx + bw - 140, by + 30);
+    // Score, huge and bold in the middle.
+    ctx.font = '900 38px system-ui, sans-serif';
     ctx.textAlign = 'center';
     const flashing = match.goalFlash > 0 && Math.floor(match.goalFlash * 6) % 2 === 0;
     ctx.fillStyle = flashing ? '#facc15' : '#ffffff';
     ctx.fillText(`${match.score.home} – ${match.score.away}`, CANVAS_W / 2, by + 26);
     // Clock under the score.
-    ctx.font = 'bold 17px system-ui, sans-serif';
-    ctx.fillStyle = '#fde68a';
-    ctx.fillText(clockText(match), CANVAS_W / 2, by + 48);
+    ctx.font = '900 20px system-ui, sans-serif';
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(clockText(match), CANVAS_W / 2, by + 52);
     // Phase label, right of the board.
     ctx.font = 'bold 15px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText(phaseLabel(match), bx + bw + 14, by + 29);
+    ctx.fillText(phaseLabel(match), bx + bw + 14, by + 32);
     // Controls hint, left of the board.
     ctx.textAlign = 'right';
     ctx.fillStyle = '#94a3b8';
     ctx.font = '15px system-ui, sans-serif';
-    ctx.fillText('WASD move · Space shoot · X pass', bx - 14, by + 29);
+    ctx.fillText('WASD move · Space shoot · X pass', bx - 14, by + 32);
   }
 
   function drawRain(ctx, dt) {
@@ -556,14 +563,22 @@ export function createRenderer(random) {
 
   return {
     render(ctx, match, time, dt) {
+      const cam = match.camera;
+      if (cam) {
+        ctx.save();
+        ctx.translate(CANVAS_W / 2, CANVAS_H / 2);
+        ctx.scale(cam.zoom, cam.zoom);
+        ctx.translate(-cam.x, -cam.y);
+      }
       drawPitch(ctx, time);
       // Players and ball, keepers last so they sit on top near the goal.
       const outfield = match.players.filter((p) => p.role !== 'gk');
       const keepers = match.players.filter((p) => p.role === 'gk');
       for (const player of outfield) drawPlayer(ctx, player, match.controlled, time);
-      drawBall(ctx, match.ball);
+      drawBall(ctx, match.ball, !!cam);
       for (const player of keepers) drawPlayer(ctx, player, match.controlled, time);
       drawConfetti(ctx, dt);
+      if (cam) ctx.restore();
       drawRain(ctx, dt);
       drawScoreboard(ctx, match);
       drawHint(ctx, match);
